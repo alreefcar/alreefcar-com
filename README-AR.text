@@ -1,0 +1,64 @@
+# خطوات الإطلاق: alreefcar.com
+
+الحزمة فيها مجلدين:
+
+- `alreefcar-com/` : محتوى المستودع الجديد للموقع (المستودع القديم ما انلمس).
+- `Alreef-System-patch/` : الملفات المعدّلة فقط للباكند (انسخها فوق مستودع Alreef-System بنفس المسارات).
+
+## 1) الباكند أولاً (قبل ما تحوّل الدومين)
+
+1. انسخ الملفات من `Alreef-System-patch/` فوق مستودع Alreef-System (ملف `config/jwtSecret.js` جديد).
+2. تأكد إنه على Cloud Run مضبوط: `JWT_SECRET` و`BACKUP_SECRET` و`ADMIN_PASSWORD` (الأخير مهم فقط لو بتنشئ قاعدة بيانات جديدة).
+3. ارفع (push) وانتظر النشر. بعدها الباكند بيقبل: `alreefcar.github.io` و`alreefcar.com` و`www.alreefcar.com` (مكتوبين بالكود، ما بتحتاج `ALLOWED_ORIGINS`).
+4. ملف `backup.yml` الجديد بيرسل المفتاح بالهيدر. لازم يكون الباكند منشور قبله.
+5. احذف `render.yaml` من المستودع (قديم بعد الانتقال لـ Cloud Run).
+
+## 2) المستودع الجديد للموقع
+
+1. أنشئ مستودع جديد (مثلاً `alreefcar-com`) وارفع محتوى `alreefcar-com/`.
+2. Settings ثم Pages: Source = Deploy from a branch (main, root).
+3. في خانة Custom domain اكتب `alreefcar.com` (الملف `CNAME` جاهز).
+
+## 3) سجلات DNS في Cloudflare
+
+| النوع | الاسم | القيمة |
+|---|---|---|
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | اسم-حسابك-على-جيتهب.github.io |
+
+- خلّي الـ Proxy على DNS only (السحابة رمادية) لحد ما تنطلع شهادة HTTPS، بعدها فعّل Enforce HTTPS.
+- في CNAME لـ www اكتب `<username>.github.io` فقط بدون اسم المستودع.
+
+## 4) بعد الإطلاق
+
+- Google Search Console: أضف `alreefcar.com` كـ Domain property (تحقق عبر DNS TXT) وأرسل `https://alreefcar.com/sitemap.xml`.
+- حدّث رابط الموقع في Google Business Profile وإنستغرام وفيسبوك.
+
+## شو انعدّل بالموقع الجديد
+
+- كل الروابط والـ canonical والـ schema والـ sitemap والـ robots على `alreefcar.com`.
+- الصور والشعار صارت من المستودع نفسه (مش من jsDelivr على المستودع القديم).
+- شيل الـ placeholders الخارجية (placehold.co وvia.placeholder.com).
+- Tailwind بقي نفس الـ CDN القديم بدون أي تغيير، عشان شكل الموقع يضل مطابق للقديم.
+- صفحة `privacy.html` (سياسة الخصوصية والشروط، عربي وإنجليزي) ورابطها بالفوتر وبنموذج الحجز.
+- صفحة `404.html`.
+- حذفت ملف تحقق جوجل القديم وworkflow تقييم جوجل المعطّل.
+
+## شو انعدّل بالباكند
+
+- CORS: الموقعين القديم والجديد مقبولين تلقائياً.
+- شلت كلمة سر الأدمن الافتراضية (`alreef2026`) وسر JWT الافتراضي (`fallback_dev_secret`).
+- مفتاح النسخ الاحتياطي بالهيدر `X-Backup-Key` مع مقارنة آمنة (الرابط القديم `?key=` ما زال يشتغل مؤقتاً).
+- `Dockerfile` على Node 22 مع `NODE_ENV=production`.
+
+## ما انعمل (ولازم قرارك)
+
+- **hreflang / نسخة إنجليزية منفصلة:** الموقع بلغتين على نفس الرابط، فما ينفع hreflang. بيلزم صفحات `/en/` مستقلة.
+- **Analytics:** بيلزم معرّف منك (Cloudflare Web Analytics أو Google Analytics).
+- **صور السيارات:** الباكند بيرجّعها من jsDelivr على المستودع القديم (ثابت `CDN` في `models/index.js`). لا تحذف المستودع القديم.
+- **إعدادات Firestore** (`canonicalUrl` و`servicesUrl`) لسا على الرابط القديم، لأن الموقعين بيشاركوها.
+- **مجلد `backups/`** بمستودع الباكند فيه بيانات حجوزات حقيقية: خلّيه خاص دائماً.
+- **نص الخصوصية** قالب عام، يفضّل يراجعه مختص قانوني.
